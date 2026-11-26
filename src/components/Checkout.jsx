@@ -58,8 +58,9 @@ export default function Checkout({ carrito, onVolver }) {
 
   const esRetiroLocal = metodoEnvio === "retiro_local";
   const esEnvioPropio = metodoEnvio === "delgadobike";
-  // La opción "Encomienda DelgadoBike" solo se ofrece si el backend confirmó
-  // que la localidad/CP está dentro de la zona que cubre el dueño.
+  // La opción "Encomienda DelgadoBike" se ofrece (y se puede elegir) solo si
+  // el backend confirmó que la localidad/CP está dentro de la zona que cubre
+  // el dueño. Mientras tanto la tarjeta se renderiza igual, pero bloqueada.
   const envioPropioDisponible = Boolean(
     envio && envio.envio_propio && envio.envio_propio.disponible
   );
@@ -153,12 +154,13 @@ export default function Checkout({ carrito, onVolver }) {
   }, [carrito, metodoEnvio, form.provincia, form.localidad, form.codigoPostal]);
 
   // Si el cliente eligió Encomienda DelgadoBike y después cambia la dirección
-  // a un destino fuera de la zona, volvemos a "domicilio" (el backend también
-  // rechaza esa combinación al crear la preferencia).
+  // a un destino fuera de la zona (o borra la dirección, con lo que deja de
+  // haber cotización vigente), volvemos a "domicilio": una opción bloqueada
+  // jamás puede quedar seleccionada. El backend también rechaza esa
+  // combinación al crear la preferencia.
   useEffect(() => {
     if (metodoEnvio !== "delgadobike") return;
-    if (!envio) return;
-    if (!envio.envio_propio || !envio.envio_propio.disponible) {
+    if (!envio || !envio.envio_propio || !envio.envio_propio.disponible) {
       setMetodoEnvio("domicilio");
     }
   }, [envio, metodoEnvio]);
@@ -341,23 +343,31 @@ export default function Checkout({ carrito, onVolver }) {
                   </span>
                   <span className="metodo-envio-precio gratis">Gratis</span>
                 </button>
-                {(envioPropioDisponible || esEnvioPropio) && (
-                  <button
-                    type="button"
-                    className={`metodo-envio-card metodo-envio-ancho ${esEnvioPropio ? "activo" : ""}`}
-                    onClick={() => setMetodoEnvio("delgadobike")}
-                    aria-pressed={esEnvioPropio}
-                  >
-                    <span className="metodo-envio-icono">🛵</span>
-                    <span className="metodo-envio-info">
-                      <span className="metodo-envio-nombre">Encomienda DelgadoBike</span>
-                      <span className="metodo-envio-detalle">
-                        Te lo llevamos nosotros — coordinamos por WhatsApp
-                      </span>
+                {/* La tarjeta de Encomienda DelgadoBike siempre está a la
+                    vista; mientras la localidad/CP no corresponda a la zona
+                    queda bloqueada (disabled + cartel "No incluye tu
+                    localidad"). */}
+                <button
+                  type="button"
+                  className={`metodo-envio-card metodo-envio-ancho ${esEnvioPropio ? "activo" : ""} ${!envioPropioDisponible ? "bloqueada" : ""}`}
+                  onClick={() => setMetodoEnvio("delgadobike")}
+                  aria-pressed={esEnvioPropio}
+                  disabled={!envioPropioDisponible}
+                >
+                  <span className="metodo-envio-icono">🛵</span>
+                  <span className="metodo-envio-info">
+                    <span className="metodo-envio-nombre">Encomienda DelgadoBike</span>
+                    <span className="metodo-envio-detalle">
+                      Te lo llevamos nosotros — coordinamos por WhatsApp
                     </span>
-                    <span className="metodo-envio-precio coordinar">A coordinar</span>
-                  </button>
-                )}
+                  </span>
+                  <span className="metodo-envio-precio coordinar">A coordinar</span>
+                  {!envioPropioDisponible && (
+                    <span className="metodo-envio-tooltip" role="tooltip">
+                      No incluye tu localidad
+                    </span>
+                  )}
+                </button>
               </div>
             </section>
 

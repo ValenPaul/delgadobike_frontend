@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { colores } from "../datos";
 
 const API = import.meta.env.VITE_API_URL;
@@ -115,7 +115,7 @@ export default function Catalogo({ productos, categorias = [], onAgregarAlCarrit
             </div>
             <div className="producto-info">
               <h3 className="producto-nombre">{producto.nombre}</h3>
-              <p className="producto-desc">{producto.descripcion}</p>
+              <DescripcionProducto texto={producto.descripcion} />
               <div className="producto-footer">
                 <div className="producto-precio-bloque">
                   <span className="producto-precio">${producto.precio.toLocaleString("es-AR")}</span>
@@ -140,5 +140,82 @@ export default function Catalogo({ productos, categorias = [], onAgregarAlCarrit
         })}
       </div>
     </section>
+  );
+}
+
+// Descripción del producto con control "Ver más..." / "Ver menos".
+//
+// El control solo se renderiza si el texto está realmente recortado: con la
+// descripción colapsada medimos `scrollHeight > clientHeight` en un ref
+// (la regla de -webkit-line-clamp: 3 vive en el @media 900px de index.css,
+// así que en desktop no hay recorte y el botón nunca aparece). Si el texto
+// está expandido no hay clamp que medir, así que comparamos la altura
+// completa contra 3 líneas (alturas de línea computadas) y chequeamos que
+// el breakpoint de recorte siga activo; con eso volvemos a medir también al
+// redimensionar la ventana.
+function DescripcionProducto({ texto }) {
+  const [expandida, setExpandida] = useState(false);
+  const [recortada, setRecortada] = useState(false);
+  const refDesc = useRef(null);
+  const refBtn = useRef(null);
+  // Altura del botón antes de colapsar, para conservar el scroll del usuario.
+  const topAntesDeColapsar = useRef(null);
+
+  useEffect(() => {
+    const medir = () => {
+      const nodo = refDesc.current;
+      if (!nodo) return;
+      if (expandida) {
+        const lineHeight = parseFloat(window.getComputedStyle(nodo).lineHeight);
+        const lineas = lineHeight > 0 ? Math.round(nodo.scrollHeight / lineHeight) : 0;
+        const recorteActivo = window.matchMedia("(max-width: 900px)").matches;
+        setRecortada(recorteActivo && lineas > 3);
+      } else {
+        setRecortada(nodo.scrollHeight > nodo.clientHeight);
+      }
+    };
+
+    medir();
+    window.addEventListener("resize", medir);
+    return () => window.removeEventListener("resize", medir);
+  }, [texto, expandida]);
+
+  // Al colapsar, el contenido por encima del botón encoge y todo lo de abajo
+  // salta hacia arriba: compensamos el scroll para que el botón (y lo que el
+  // usuario tenía debajo) quede exactamente donde estaba.
+  useLayoutEffect(() => {
+    if (topAntesDeColapsar.current == null) return;
+    const btn = refBtn.current;
+    if (btn) {
+      const delta = btn.getBoundingClientRect().top - topAntesDeColapsar.current;
+      if (delta) window.scrollBy(0, delta);
+    }
+    topAntesDeColapsar.current = null;
+  }, [expandida]);
+
+  const alternar = () => {
+    if (expandida && refBtn.current) {
+      topAntesDeColapsar.current = refBtn.current.getBoundingClientRect().top;
+    }
+    setExpandida((v) => !v);
+  };
+
+  return (
+    <div className="producto-desc-bloque">
+      <p className={`producto-desc ${expandida ? "expandida" : ""}`} ref={refDesc}>
+        {texto}
+      </p>
+      {recortada && (
+        <button
+          type="button"
+          className="producto-desc-toggle"
+          ref={refBtn}
+          aria-expanded={expandida}
+          onClick={alternar}
+        >
+          {expandida ? "Ver menos" : "Ver más..."}
+        </button>
+      )}
+    </div>
   );
 }

@@ -248,6 +248,24 @@ ul { list-style: none; }
 /* Color subido de #555: sobre la tarjeta #141414 quedaba ~2.4:1 de contraste
    (casi ilegible). #999 da ~6.5:1 y respeta la paleta del sitio. */
 .producto-desc { font-size: 0.85rem; color: #999; line-height: 1.6; margin-bottom: 1.25rem; }
+/* Bloque descripción + control "Ver más..." / "Ver menos". El margen inferior
+   vive en el contenedor para que el botón quede pegado al texto. */
+.producto-desc-bloque { margin-bottom: 1.25rem; }
+.producto-desc-bloque .producto-desc { margin-bottom: 0.25rem; }
+.producto-desc-toggle {
+  display: inline-block; padding: 0; background: none; border: none;
+  color: #0066FF; font-size: 0.78rem; font-weight: 700;
+}
+.producto-desc-toggle:hover { text-decoration: underline; }
+.producto-desc-toggle:focus-visible { outline: 2px solid #0066FF; outline-offset: 2px; }
+/* Descripción expandida: se desactiva el recorte de 3 líneas (regla del
+   @media 900px) y el texto se muestra completo. */
+.producto-desc.expandida {
+  display: block;
+  -webkit-line-clamp: none;
+  line-clamp: none;
+  overflow: visible;
+}
 .producto-footer { display: flex; align-items: center; justify-content: space-between; }
 .producto-precio {
   font-size: 1.35rem; font-weight: 900; color: #0066FF;
@@ -420,6 +438,45 @@ ul { list-style: none; }
 .metodo-envio-ancho { grid-column: 1 / -1; }
 .metodo-envio-card.envio-propio-activo { border-color: #1F9D55; }
 .metodo-envio-precio.coordinar { color: #1F9D55; font-size: 0.8rem; }
+
+/* Encomienda DelgadoBike bloqueada: la tarjeta siempre se renderiza, pero
+   sin localidad en zona queda apagada y no clickeable. Reglas después de
+   .metodo-envio-card:hover/.activo para ganar la cascada a igual
+   especificidad. */
+.metodo-envio-card.bloqueada {
+  position: relative;
+  background: #F4F4F1;
+  border-color: #DDDDD8;
+  cursor: not-allowed;
+}
+.metodo-envio-card.bloqueada:hover { border-color: #DDDDD8; }
+.metodo-envio-card.bloqueada .metodo-envio-icono { opacity: 0.4; }
+.metodo-envio-card.bloqueada .metodo-envio-nombre { color: #7A7A76; }
+.metodo-envio-card.bloqueada .metodo-envio-detalle { color: #989894; }
+.metodo-envio-card.bloqueada .metodo-envio-precio.coordinar { color: #989894; }
+
+/* Cartel "No incluye tu localidad": badge propio (sin librerías), flotante
+   sobre la tarjeta. En desktop aparece al pasar el mouse (la tarjeta está
+   bloqueada, así que no hay interacción que perder). El texto queda en el
+   árbol de accesibilidad siempre; no es interactivo (pointer-events none). */
+.metodo-envio-tooltip {
+  position: absolute;
+  left: 50%;
+  bottom: 0.45rem;
+  transform: translateX(-50%);
+  background: #111;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  white-space: nowrap;
+  padding: 0.28rem 0.6rem;
+  border-radius: 8px;
+  opacity: 0;
+  transition: opacity 0.15s;
+  pointer-events: none;
+  z-index: 2;
+}
+.metodo-envio-card.bloqueada:hover .metodo-envio-tooltip { opacity: 1; }
 
 /* Botón de WhatsApp (checkout, confirmación y panel) */
 .btn-whatsapp {
@@ -1262,6 +1319,7 @@ ul { list-style: none; }
     overflow: hidden;
     margin-bottom: 1rem;
   }
+  .producto-desc-bloque { margin-bottom: 1rem; }
   .producto-footer { flex-direction: column; align-items: flex-start; gap: 0.5rem; }
   .producto-precio { font-size: 1.1rem; }
   .agregar-btn { width: 100%; text-align: center; font-size: 0.8rem; }
@@ -1272,6 +1330,11 @@ ul { list-style: none; }
   .checkout-layout { grid-template-columns: 1fr; }
   .checkout-resumen { position: static; }
   .metodo-envio-opciones { grid-template-columns: 1fr; }
+  /* Sin hover en celular: el cartel de la tarjeta bloqueada queda siempre
+     visible y la tarjeta reserva el espacio (padding) para que no tape el
+     resto del contenido. */
+  .metodo-envio-card.bloqueada { padding-bottom: 2.2rem; }
+  .metodo-envio-card.bloqueada .metodo-envio-tooltip { opacity: 1; }
 
   /* CONFIRMACIÓN */
   .confirmacion { padding: 2rem 1rem; }
