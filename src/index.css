@@ -25,6 +25,16 @@ ul { list-style: none; }
   border-radius: 6px; transition: background 0.15s, color 0.15s;
 }
 .nav-link:hover { background: #1a1a1a; color: #fff; }
+/* Botón hamburguesa: oculto en desktop, se muestra en el media query 480px */
+.nav-menu-btn {
+  display: none; margin-left: auto;
+  padding: 0.4rem; color: #fff;
+  border-radius: 8px; transition: background 0.15s;
+}
+.nav-menu-btn:hover { background: #1a1a1a; }
+/* Panel desplegable del menú mobile: solo se renderiza con el menú abierto
+   y solo se muestra en el media query 480px */
+.nav-panel { display: none; }
 .navbar-acciones { display: flex; align-items: center; gap: 0.5rem; }
 .carrito-btn {
   position: relative; padding: 0.5rem;
@@ -235,7 +245,9 @@ ul { list-style: none; }
   font-size: 1.05rem; font-weight: 700;
   letter-spacing: -0.3px; margin-bottom: 0.5rem; color: #fff;
 }
-.producto-desc { font-size: 0.85rem; color: #555; line-height: 1.6; margin-bottom: 1.25rem; }
+/* Color subido de #555: sobre la tarjeta #141414 quedaba ~2.4:1 de contraste
+   (casi ilegible). #999 da ~6.5:1 y respeta la paleta del sitio. */
+.producto-desc { font-size: 0.85rem; color: #999; line-height: 1.6; margin-bottom: 1.25rem; }
 .producto-footer { display: flex; align-items: center; justify-content: space-between; }
 .producto-precio {
   font-size: 1.35rem; font-weight: 900; color: #0066FF;
@@ -1241,7 +1253,15 @@ ul { list-style: none; }
   .producto-foto { object-position: center 24%; }
   .producto-info { padding: 1rem; }
   .producto-nombre { font-size: 0.88rem; }
-  .producto-desc { display: none; }
+  /* Descripción visible pero recortada a 3 líneas (antes: display none) */
+  .producto-desc {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+    margin-bottom: 1rem;
+  }
   .producto-footer { flex-direction: column; align-items: flex-start; gap: 0.5rem; }
   .producto-precio { font-size: 1.1rem; }
   .agregar-btn { width: 100%; text-align: center; font-size: 0.8rem; }
@@ -1284,7 +1304,19 @@ ul { list-style: none; }
   /* NAVBAR */
   .nav-links { display: none; }
   .logo-img { height: 38px; }
-  .navbar-inner { padding: 0 1rem; height: 58px; }
+  .navbar-inner { padding: 0 1rem; height: 58px; gap: 1rem; }
+  .nav-menu-btn { display: flex; align-items: center; justify-content: center; }
+  /* Panel desplegable: se superpone debajo de la barra (no empuja el contenido) */
+  .nav-panel {
+    display: flex; flex-direction: column;
+    position: absolute; top: 100%; left: 0; right: 0;
+    background: #0A0A0A; border-bottom: 1px solid #1a1a1a;
+    padding: 0.35rem 1rem 0.75rem; z-index: 99;
+  }
+  .nav-panel .nav-link {
+    width: 100%; text-align: left;
+    padding: 0.7rem 0.5rem; font-size: 0.95rem;
+  }
 
   /* HERO */
   .hero { min-height: 55vh; }
